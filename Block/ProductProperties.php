@@ -10,6 +10,8 @@ use Magento\Framework\View\Element\Template\Context;
 
 class ProductProperties extends AbstractPosthogBlock
 {
+    private const IN_STOCK_KEY = 'product_in_stock';
+
     private ?array $attributeCodes = null;
 
     public function __construct(
@@ -25,10 +27,13 @@ class ProductProperties extends AbstractPosthogBlock
 
     public function getPropertyKeys(): array
     {
-        return array_map(
+        $keys = array_map(
             static fn (string $attributeCode): string => 'product_' . $attributeCode,
             $this->getAttributeCodes()
         );
+        $keys[] = self::IN_STOCK_KEY;
+
+        return $keys;
     }
 
     public function getPropertiesToRegister(): array
@@ -38,7 +43,10 @@ class ProductProperties extends AbstractPosthogBlock
             return [];
         }
 
-        return $this->attributeValueResolver->resolveProperties($product, $this->getAttributeCodes());
+        $properties = $this->attributeValueResolver->resolveProperties($product, $this->getAttributeCodes());
+        $properties[self::IN_STOCK_KEY] = (bool) $product->isSalable();
+
+        return $properties;
     }
 
     private function getAttributeCodes(): array
